@@ -70,16 +70,30 @@ struct ContentView: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
-            Label("No configuration loaded", systemImage: "slider.horizontal.3")
-        } description: {
-            Text("Import a JSON file to inspect and edit a local copy.")
-        } actions: {
-            Button("Import JSON", systemImage: "square.and.arrow.down") {
-                showImporter = true
+        VStack(spacing: 16) {
+            Image(systemName: "slider.horizontal.3")
+                .font(.system(size: 44))
+                .foregroundStyle(.secondary)
+            Text("No configuration loaded")
+                .font(.title3.weight(.semibold))
+            Text("Import a JSON file or add an entry to inspect and edit a local copy.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal)
+            HStack {
+                Button("Import JSON", systemImage: "square.and.arrow.down") {
+                    showImporter = true
+                }
+                .buttonStyle(.borderedProminent)
+                Button("Add entry", systemImage: "plus") {
+                    showAddEntry = true
+                }
+                .buttonStyle(.bordered)
             }
-            .buttonStyle(.borderedProminent)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
     }
 
     private var entriesList: some View {
@@ -119,7 +133,6 @@ struct ContentView: View {
                 Button("Add entry", systemImage: "plus") {
                     showAddEntry = true
                 }
-                .disabled(entries.isEmpty)
                 Button("Export JSON", systemImage: "square.and.arrow.up") {
                     exportDocument = JSONExportDocument(entries: entries)
                     showExporter = true
