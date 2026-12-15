@@ -307,69 +307,100 @@ struct TweakPreset: Identifiable {
     let id: String
     let title: String
     let detail: String
-    let key: String
-    let value: String
+    let storageKey: String
+    let warning: Bool
+
+    static let software = [
+        TweakPreset(id: "dynamic-island", title: "Enable Dynamic Island Capability", detail: "A local preview switch only. It cannot add Dynamic Island hardware or change iOS capabilities.", storageKey: "tweak.dynamicIsland", warning: false),
+        TweakPreset(id: "always-on", title: "Always-On Display", detail: "Requires supported display hardware and system support. This app cannot enable it on unsupported iPhones.", storageKey: "tweak.alwaysOn", warning: true),
+        TweakPreset(id: "aod-vibrancy", title: "AOD Vibrancy", detail: "Demo preference stored locally in this app; no system display effect is applied.", storageKey: "tweak.aodVibrancy", warning: false),
+        TweakPreset(id: "parallax", title: "Disable Wallpaper Parallax", detail: "Stores your preference in this app only. It does not change the iOS wallpaper setting.", storageKey: "tweak.wallpaperParallax", warning: false),
+        TweakPreset(id: "charge-limit", title: "Charge Limit Menu", detail: "A local UI preference. Charging limits remain controlled by iOS and supported hardware.", storageKey: "tweak.chargeLimit", warning: false),
+        TweakPreset(id: "boot-chime", title: "Boot & Shutdown Chime", detail: "A local demo preference; iOS does not expose a public API for changing startup sounds.", storageKey: "tweak.bootChime", warning: false),
+        TweakPreset(id: "glass-low-on", title: "Enable Liquid Glass Low-Performance Mode", detail: "Demo setting stored in this app only.", storageKey: "tweak.glassLowOn", warning: false),
+        TweakPreset(id: "glass-low-off", title: "Disable Liquid Glass Low-Performance Mode", detail: "Demo setting stored in this app only.", storageKey: "tweak.glassLowOff", warning: false)
+    ]
+
+    static let hardware = [
+        TweakPreset(id: "camera-control", title: "iPhone 16 Camera Control Settings", detail: "Only supported devices and iOS can provide Camera Control. This switch cannot add the physical button.", storageKey: "tweak.cameraControl", warning: true),
+        TweakPreset(id: "action-button", title: "Action Button Options", detail: "A local preview preference; it cannot reconfigure the physical Action button.", storageKey: "tweak.actionButton", warning: true),
+        TweakPreset(id: "device-haptics", title: "Haptic Feedback Options", detail: "A local preview preference; system-wide haptics are managed by iOS.", storageKey: "tweak.haptics", warning: false)
+    ]
 }
 
 struct TweakLibraryView: View {
     @Environment(\.dismiss) private var dismiss
-    let onAdd: (String, String) -> Void
-
-    private let presets = [
-        TweakPreset(
-            id: "dark-preview",
-            title: "Dark interface preview",
-            detail: "Adds a local demo preference to your configuration list.",
-            key: "demo.interface.appearance",
-            value: "dark"
-        ),
-        TweakPreset(
-            id: "compact-preview",
-            title: "Compact layout preview",
-            detail: "Adds a sample compact-layout preference.",
-            key: "demo.interface.layout",
-            value: "compact"
-        ),
-        TweakPreset(
-            id: "advanced-labels",
-            title: "Advanced labels preview",
-            detail: "Adds a sample preference for displaying extra labels.",
-            key: "demo.interface.advancedLabels",
-            value: "true"
-        )
-    ]
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    Text("Choose a preset to add it directly—no JSON import needed. These are demo entries saved in this app's local configuration; they do not install tweaks or change iOS system settings.")
+                    Label("Switches save their state inside WorkTweaks. They are working in-app preferences, not jailbreak tweaks: iOS does not allow an ordinary app to change protected system features.", systemImage: "info.circle")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
-                Section("Available presets") {
-                    ForEach(presets) { preset in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(preset.title).font(.headline)
-                            Text(preset.detail)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            Button("Add preset", systemImage: "plus.circle") {
-                                onAdd(preset.key, preset.value)
-                            }
-                            .buttonStyle(.borderless)
-                        }
-                        .padding(.vertical, 4)
+                Section {
+                    ForEach(TweakPreset.software) { preset in
+                        TweakToggleRow(preset: preset)
                     }
+                } header: {
+                    Label("Fonctions orientées logiciel", systemImage: "gearshape")
+                }
+                Section {
+                    ForEach(TweakPreset.hardware) { preset in
+                        TweakToggleRow(preset: preset)
+                    }
+                } header: {
+                    Label("Fonctions orientées matériel", systemImage: "iphone")
                 }
             }
-            .navigationTitle("Tweak library")
+            .listStyle(.insetGrouped)
+            .navigationTitle("WorkTweaks")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button("Terminé") { dismiss() }
                 }
             }
+        }
+    }
+}
+
+struct TweakToggleRow: View {
+    let preset: TweakPreset
+    @AppStorage private var isEnabled: Bool
+    @State private var showInfo = false
+
+    init(preset: TweakPreset) {
+        self.preset = preset
+        _isEnabled = AppStorage(wrappedValue: false, preset.storageKey)
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(preset.title)
+                .font(.body.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Button {
+                showInfo = true
+            } label: {
+                Image(systemName: preset.warning ? "exclamationmark.triangle" : "info.circle")
+                    .foregroundStyle(preset.warning ? .orange : .secondary)
+                    .font(.title3)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Informations sur \(preset.title)")
+            Toggle(preset.title, isOn: $isEnabled)
+                .labelsHidden()
+                .tint(.green)
+                .fixedSize()
+        }
+        .padding(.vertical, 10)
+        .alert(preset.title, isPresented: $showInfo) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text(preset.detail)
         }
     }
 }
