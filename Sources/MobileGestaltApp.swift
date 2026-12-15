@@ -20,6 +20,7 @@ struct ContentView: View {
     @State private var showImporter = false
     @State private var showExporter = false
     @State private var showAddEntry = false
+    @State private var showTweakLibrary = false
     @State private var exportDocument = JSONExportDocument()
     @State private var alertMessage: String?
 
@@ -51,6 +52,9 @@ struct ContentView: View {
                 )
                 .sheet(isPresented: $showAddEntry) {
                     AddEntryView(onAdd: addEntry)
+                }
+                .sheet(isPresented: $showTweakLibrary) {
+                    TweakLibraryView(onAdd: addEntry)
                 }
                 .alert("Notice", isPresented: alertBinding) {
                     Button("OK", role: .cancel) { alertMessage = nil }
@@ -132,6 +136,9 @@ struct ContentView: View {
                 }
                 Button("Add entry", systemImage: "plus") {
                     showAddEntry = true
+                }
+                Button("Tweak library", systemImage: "slider.horizontal.3") {
+                    showTweakLibrary = true
                 }
                 Button("Export JSON", systemImage: "square.and.arrow.up") {
                     exportDocument = JSONExportDocument(entries: entries)
@@ -289,6 +296,78 @@ struct AddEntryView: View {
                         dismiss()
                     }
                     .disabled(key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
+        }
+    }
+}
+
+
+struct TweakPreset: Identifiable {
+    let id: String
+    let title: String
+    let detail: String
+    let key: String
+    let value: String
+}
+
+struct TweakLibraryView: View {
+    @Environment(\\.dismiss) private var dismiss
+    let onAdd: (String, String) -> Void
+
+    private let presets = [
+        TweakPreset(
+            id: "dark-preview",
+            title: "Dark interface preview",
+            detail: "Adds a local demo preference to your configuration list.",
+            key: "demo.interface.appearance",
+            value: "dark"
+        ),
+        TweakPreset(
+            id: "compact-preview",
+            title: "Compact layout preview",
+            detail: "Adds a sample compact-layout preference.",
+            key: "demo.interface.layout",
+            value: "compact"
+        ),
+        TweakPreset(
+            id: "advanced-labels",
+            title: "Advanced labels preview",
+            detail: "Adds a sample preference for displaying extra labels.",
+            key: "demo.interface.advancedLabels",
+            value: "true"
+        )
+    ]
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text("Choose a preset to add it directly—no JSON import needed. These are demo entries saved in this app's local configuration; they do not install tweaks or change iOS system settings.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Section("Available presets") {
+                    ForEach(presets) { preset in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(preset.title).font(.headline)
+                            Text(preset.detail)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                            Button("Add preset", systemImage: "plus.circle") {
+                                onAdd(preset.key, preset.value)
+                            }
+                            .buttonStyle(.borderless)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                }
+            }
+            .navigationTitle("Tweak library")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
                 }
             }
         }
