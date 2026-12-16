@@ -54,7 +54,7 @@ struct ContentView: View {
                     AddEntryView(onAdd: addEntry)
                 }
                 .sheet(isPresented: $showTweakLibrary) {
-                    TweakLibraryView(onAdd: addEntry)
+                    TweakLibraryView()
                 }
                 .alert("Notice", isPresented: alertBinding) {
                     Button("OK", role: .cancel) { alertMessage = nil }
